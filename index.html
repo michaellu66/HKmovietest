@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>港片適格者測驗</title>
+<meta name="claude:search" content="周星馳電影問答遊戲。每回合二十題四選一，滿分一百分。黑底配紫色與螢光綠的科幻機械介面，背景是隨機生成的復古電影海報。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--k:#000;--p:#7b3ff2;--g:#8dff3a;--o:#ff8a00;--r:#ff2d4b;--w:#f2eeff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--k);color:var(--w);font-family:"Noto Serif TC","Songti TC",PMingLiU,serif;font-weight:700;line-height:1.5}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.55}
+.veil{position:fixed;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,#0008 3px 4px),radial-gradient(transparent 20%,#000d)}
+main{max-width:760px;margin:0 auto;padding:16px 12px 32px}
+.frame{background:var(--p);padding:2px;clip-path:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px)}
+.in{background:#000e;padding:18px;clip-path:inherit}
+.stripe{height:10px;background:repeating-linear-gradient(135deg,var(--g) 0 12px,#000 12px 24px);margin-bottom:14px}
+h1{font-size:clamp(2.4rem,11vw,4.6rem);font-weight:900;line-height:1.1;color:var(--g);transform:scaleY(1.15);transform-origin:left;margin:18px 0 26px;text-shadow:0 0 14px #8dff3a88}
+h2{font-size:clamp(1.15rem,4.6vw,1.6rem);font-weight:900}
+.bar{display:flex;justify-content:space-between;color:var(--o);font-size:1.1rem;margin-bottom:8px}
+.cells{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-bottom:14px}
+.cells i{height:12px;background:#2a1650;transform:skewX(-20deg)}
+.cells .y{background:var(--g)}.cells .n{background:var(--r)}.cells .c{background:var(--o)}
+.q{border:2px solid var(--g);outline:1px solid var(--p);outline-offset:4px;padding:18px 16px;min-height:120px;display:flex;align-items:center;margin:4px 4px 20px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+button,label.btn{font:inherit;font-size:1.1rem;color:var(--w);background:#1a0b33;border:0;cursor:pointer;min-height:56px;padding:10px 20px 10px 14px;text-align:left;display:flex;gap:12px;align-items:center;touch-action:manipulation;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 0 0 2px var(--p)}
+button b{color:var(--g);font-size:1.3rem;font-weight:900}
+@media(hover:hover){button:not(:disabled):hover,label.btn:hover{background:var(--p)}}
+button:focus-visible,label.btn:focus-within{box-shadow:inset 0 0 0 4px var(--g)}
+button:disabled{cursor:default}
+button.y,button.y b{background:var(--g);color:#000}button.n,button.n b{background:var(--r);color:#000}
+.go{background:var(--g);color:#000;box-shadow:none;font-weight:900;justify-content:center}
+.go:not(:disabled):hover{color:var(--w)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.score{font-size:clamp(5rem,28vw,9rem);font-weight:900;color:var(--g);line-height:1.1}
+small{display:block;color:#bda8ee;margin-top:14px}
+li{margin:10px 0 0 1.4em}li span{color:var(--g);display:block}li span.x{color:var(--r)}
+</style>
+</head>
+<body>
+<canvas id="bg" width="800" height="1200" aria-hidden="true"></canvas><img id="bg2" alt="" hidden><div class="veil"></div>
+<main><div class="frame"><div class="in"><div class="stripe"></div><div id="app"></div></div></div></main>
+<script>
+// 每列：題目、正解、三個錯誤選項
+const B=`《賭聖》中，周星馳飾演的角色是？|左頌星|陳小刀|何金銀|凌凌漆
+《大話西遊》中，周星馳飾演的角色是？|至尊寶|唐伯虎|韋小寶|蘇察哈爾燦
+《大話西遊》經典告白中，若愛要加上期限，至尊寶希望是？|一萬年|一千年|五百年|一輩子
+《唐伯虎點秋香》中，唐伯虎混入華府後叫甚麼？|華安|華文|華武|華福
+《食神》決賽中，史提芬周做的是哪道菜？|黯然銷魂飯|爆漿瀨尿牛丸|佛跳牆|揚州炒飯
+《逃學威龍》中，周星星臥底校園是為了尋回甚麼？|一把手槍|一枚警章|一批鑽石|一份名單
+《喜劇之王》中，尹天仇常捧讀哪本書？|《演員的自我修養》|《喜劇的藝術》|《導演筆記》|《表演入門》
+《九品芝麻官》中，周星馳飾演的角色是？|包龍星|宋世傑|蘇燦|包青天
+《國產凌凌漆》中，凌凌漆平日以甚麼營生作掩護？|賣豬肉|賣魚蛋|修理鐘錶|開計程車
+《賭俠》（1990）由周星馳與哪位男星主演？|劉德華|周潤發|李連杰|梁家輝
+《逃學威龍》中，吳孟達飾演的角色叫甚麼？|曹達華|黃小龜|李修賢|陳百祥
+《大話西遊》中，讓主角穿越時空的寶物是？|月光寶盒|照妖鏡|定海神針|芭蕉扇
+《破壞之王》中，周星馳飾演的角色是？|何金銀|左頌星|尹天仇|古晶
+《整蠱專家》中，周星馳飾演的角色是？|古晶|阿漆|何金銀|凌凌發
+《少林足球》中，星的絕技是？|大力金剛腿|鐵頭功|旋風地堂腿|鬼影擒拿手
+《少林足球》中，大師兄的絕技是？|鐵頭功|鐵布衫|輕功水上飄|大力金剛指
+《少林足球》中，四師兄鎮守球門靠的是？|鬼影擒拿手|鐵頭功|太極拳|旋風地堂腿
+《少林足球》教練明鋒昔日的外號是？|黃金右腳|黃金左腳|無敵鐵腿|球場飛人
+《少林足球》經典對白：做人如果沒有夢想，跟甚麼有分別？|鹹魚|木頭|石頭|殭屍
+《少林足球》中，阿梅用哪種功夫做饅頭？|太極|詠春|鐵砂掌|八卦掌
+《少林足球》決賽的對手是？|魔鬼隊|天使隊|黑龍隊|猛虎隊
+《少林足球》中，阿梅上場時的造型是？|光頭|雙馬尾|爆炸頭|金色長髮
+《少林足球》的大反派是？|強雄|琛哥|常威|趙無極
+《功夫》中，橫行城中的黑幫是？|斧頭幫|鱷魚幫|青龍幫|洪興社
+《功夫》中，高手雲集的住所叫？|豬籠城寨|九龍城寨|石硤尾邨|麗春院
+《功夫》中，包租婆的絕技是？|獅吼功|蛤蟆功|鐵線拳|譚腿
+《功夫》中，火雲邪神模仿蛙類的絕招是？|蛤蟆功|螳螂拳|蛇形手|龍爪手
+《功夫》最後，星施展的絕世掌法是？|如來神掌|降龍十八掌|鐵砂掌|化骨綿掌
+《功夫》中，啞女珍藏的信物是？|棒棒糖|玉珮|紙鶴|口琴
+《功夫》中，苦力強的功夫是？|十二路譚腿|五郎八卦棍|洪家鐵線拳|詠春拳
+《功夫》中，賣油炸鬼的師傅擅長？|五郎八卦棍|十二路譚腿|太極拳|鐵頭功
+《功夫》中，裁縫師傅擅長？|洪家鐵線拳|蔡李佛拳|螳螂拳|醉拳
+《功夫》中，兩名盲眼殺手以甚麼作武器？|琴|笛子|嗩吶|琵琶
+《功夫》中，火雲邪神原本身在何處？|精神病院|少林寺|監獄|地下賭場
+《功夫》結局，星開了甚麼店？|糖果店|武館|麵店|理髮店
+《功夫》中，星小時候向乞丐買了哪本秘笈？|如來神掌|九陰真經|葵花寶典|易筋經
+《食神》中，火雞的招牌形象是手持？|雙刀|鐵鍋|擀麵棍|湯勺
+《食神》中，令史提芬周東山再起的小食是？|爆漿瀨尿牛丸|咖喱魚蛋|臭豆腐|碗仔翅
+《食神》中，瀨尿牛丸彈力驚人，可以拿來打？|乒乓球|高爾夫球|籃球|桌球
+《食神》中，史提芬周流落到哪裡結識火雞？|廟街|蘭桂坊|赤柱|西貢
+《食神》中，黯然銷魂飯的主角食材是？|叉燒|燒鵝|牛腩|排骨
+《食神》中，背叛史提芬周、取而代之的是？|唐牛|鵝頭|常威|大口九
+《食神》中，史提芬周被指在哪裡學藝？|中國廚藝訓練學院|藍帶廚藝學院|新東方廚藝學校|御膳房
+《大話西遊》兩部曲是《月光寶盒》和？|《仙履奇緣》|《情癲大聖》|《天下無雙》|《大鬧天宮》
+《大話西遊》中，紫霞的寶劍叫？|紫青寶劍|倚天劍|青冥劍|七星劍
+《大話西遊》中，至尊寶原是哪個幫派的首領？|斧頭幫|丐幫|鱷魚幫|天地會
+《大話西遊》中，啟動月光寶盒要唸？|般若波羅蜜|阿彌陀佛|芝麻開門|唵嘛呢叭咪吽
+《大話西遊》中，唐僧高唱哪首英文歌？|Only You|Yesterday|Let It Be|My Way
+《大話西遊》紫霞的意中人會踩著甚麼來娶她？|七色雲彩|白馬|金色飛劍|筋斗雲花轎
+《大話西遊》中，至尊寶戴上甚麼才變回孫悟空？|金剛圈|月光寶盒|虎皮裙|佛珠
+《大話西遊》中，白晶晶的真身是？|白骨精|蜘蛛精|狐狸精|蠍子精
+《大話西遊》中，紫霞在至尊寶腳底留下甚麼？|三顆痣|一道傷疤|一個刺青|一朵蓮花
+《唐伯虎點秋香》中的奇毒「含笑」甚麼？|半步癲|三步倒|七步顛|半日閒
+《唐伯虎點秋香》中，唐伯虎憐惜的寵物「小強」是？|蟑螂|蟋蟀|老鼠|烏龜
+《唐伯虎點秋香》中，秋香的身分是？|華府丫鬟|寧王郡主|繡坊老闆|歌女
+《唐伯虎點秋香》中，唐伯虎娶了幾位妻子（遇秋香前）？|八位|三位|五位|十二位
+《唐伯虎點秋香》中，與對穿腸鬥的是？|對對子|廚藝|射箭|下棋
+《唐伯虎點秋香》中，覬覦並招攬才子的王爺是？|寧王|靖王|鰲拜|和親王
+《唐伯虎點秋香》中，與唐伯虎齊名的好友是？|祝枝山|紀曉嵐|鄭板橋|李白
+《九品芝麻官》的副題是？|白面包青天|鐵面判官|天下第一狀|青天再現
+《九品芝麻官》中，包龍星在哪裡苦練口才？|妓院|茶樓|菜市場|衙門
+《九品芝麻官》中，行兇的惡少是？|常威|方唐鏡|趙無極|唐牛
+《九品芝麻官》中，為惡少辯護的狀師是？|方唐鏡|宋世傑|陳夢吉|對穿腸
+《國產凌凌漆》中，失竊的國寶是？|恐龍頭骨|玉璽|兵馬俑|翡翠白菜
+《國產凌凌漆》中，反派使用的招牌武器是？|金槍|銀刀|毒針|鐵扇
+《國產凌凌漆》中，發明古怪道具的是？|達文西|愛迪生|牛頓|魯班
+《國產凌凌漆》中，那支奇特手電筒要怎樣才會亮？|有光照著它|用力搖晃|對它吹氣|在全黑環境
+《喜劇之王》中，尹天仇在哪裡教人演戲？|街坊福利會|電視台|戲院後台|中學禮堂
+《喜劇之王》經典對白：「不上班行不行？」後，天仇說？|我養你啊|我等你啊|我陪你啊|我娶你啊
+《喜劇之王》中，柳飄飄的職業是？|舞小姐|護士|售貨員|空姐
+《喜劇之王》中，尹天仇最常爭取的工作是？|臨時演員|編劇|場記|攝影助理
+《喜劇之王》中，大明星杜娟兒由誰飾演？|莫文蔚|張栢芝|舒淇|李嘉欣
+《逃學威龍》中，周星星臥底的學校是？|愛丁堡中學|英皇書院|聖保羅中學|德明中學
+《逃學威龍》中，遺失的佩槍叫甚麼？|善良之槍|正義之槍|和平之槍|黃金之槍
+《逃學威龍》中，周星星原屬哪支部隊？|飛虎隊|交通部|掃黃組|水警
+《逃學威龍3》的副題是？|龍過雞年|龍過鼠年|校園風暴|虎膽龍威
+《破壞之王》中，何金銀的工作是？|外賣員|保安員|廚師|的士司機
+《破壞之王》中，鬼王達傳授的招式是？|無敵風火輪|龜派氣功|佛山無影腳|降龍十八掌
+《破壞之王》中，何金銀戴哪個卡通面具救美？|加菲貓|米老鼠|叮噹|超人
+《破壞之王》中，說在座各位都是垃圾的是？|斷水流大師兄|鬼王達|何金銀|黑熊
+《賭聖》中，阿星憑甚麼在賭桌上取勝？|特異功能|心算|老千手法|讀唇術
+《賭聖》中，阿星的夢中情人是？|綺夢|阿珍|秋香|如霜
+《賭俠》中，阿星想拜誰為師？|陳小刀|高進|龍五|鬼王達
+《家有囍事》中，常歡的職業是？|電台DJ|廚師|律師|攝影師
+《家有囍事》中，常歡的女友何里玉熱衷模仿？|電影角色|卡通人物|政治人物|歷史人物
+《回魂夜》中，周星馳的角色Leon手上常捧著？|盆栽|魚缸|鳥籠|公事包
+《濟公》（1993）中，濟公原是哪位羅漢下凡？|降龍羅漢|伏虎羅漢|長眉羅漢|靜坐羅漢
+《武狀元蘇乞兒》中，蘇燦落魄後成為哪個幫派的幫主？|丐幫|斧頭幫|天地會|鹽幫
+《武狀元蘇乞兒》中，蘇燦在夢中練成？|睡夢羅漢拳|醉八仙|如來神掌|蛤蟆功
+《武狀元蘇乞兒》中，蘇燦應考時的弱點是？|不識字|不會騎馬|不會射箭|怕高
+《武狀元蘇乞兒》的大反派是？|趙無極|常威|寧王|鰲拜
+《鹿鼎記》中，韋小寶自幼在哪裡長大？|麗春院|怡紅院|少林寺|天橋
+《鹿鼎記》中，韋小寶的師父陳近南領導？|天地會|神龍教|丐幫|紅花會
+《審死官》中，宋世傑的職業是？|狀師|捕快|知縣|郎中
+《算死草》中，周星馳飾演的角色是？|陳夢吉|方唐鏡|宋世傑|包龍星
+《百變星君》中，李澤星遇害後身體變得？|能變成各種物件|力大無窮|刀槍不入但變矮|能隱形
+《大話西遊》中，盤絲洞的春三十娘是哪種妖精？|蜘蛛精|狐狸精|蛇精|蠍子精
+《大話西遊》中，二當家的前世今生是？|豬八戒|沙僧|牛魔王|白龍馬
+《功夫》的故事背景大約是哪個年代？|1940年代|1900年代|1970年代|1980年代
+《食神》結局中，現身點化世人的神明是？|觀音|灶君|關公|財神`.split('\n').map(l=>l.split('|'));
+
+const $=s=>document.querySelector(s),app=$('#app'),R=n=>Math.random()*n|0;
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+let mine=[],last=-1,set,n,score,miss;
+
+// 原創復古海報背景
+function poster(){
+ if(mine.length){$('#bg').hidden=true;const m=$('#bg2');m.id='bg2';m.hidden=false;let j=R(mine.length);if(mine.length>1&&mine[j]===m.getAttribute("src"))j=(j+1)%mine.length;m.src=mine[j];m.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.5';return}
+ const T=['霓虹殺局','午夜雀王','九龍夜雨','飛車俏冤家','醉拳小廚','鬼馬神探'];
+ try{last=+localStorage.getItem('bg')}catch(e){}
+ let k=R(T.length);if(k===last)k=(k+1)%T.length;
+ try{localStorage.setItem('bg',k)}catch(e){}
+ const c=$('#bg').getContext('2d'),h=R(360),col=(d,l)=>`hsl(${(h+d)%360} 85% ${l}%)`;
+ const g=c.createLinearGradient(0,0,0,1200);g.addColorStop(0,col(0,18));g.addColorStop(1,col(60,45));c.fillStyle=g;c.fillRect(0,0,800,1200);
+ c.fillStyle=col(180,55);
+ const sx=200+R(400);for(let i=0;i<18;i++){c.beginPath();c.moveTo(sx,520);c.arc(sx,520,900,i*.35,i*.35+.12);c.globalAlpha=.25;c.fill()}
+ c.globalAlpha=1;c.beginPath();c.arc(sx,520,180,0,7);c.fill();
+ for(let x=0;x<800;){const w=50+R(90),t=650+R(300);c.fillStyle='#08040f';c.fillRect(x,t,w,1200-t);c.fillStyle=col(120,65);for(let y=t+20;y<1150;y+=34)if(R(3))c.fillRect(x+12,y,10,14);x+=w+6}
+ c.font='900 130px "Noto Serif TC",serif';c.textAlign='center';c.fillStyle='#fff';c.strokeStyle=col(300,40);c.lineWidth=12;
+ const x=R(2)?110:690;[...T[k]].forEach((ch,i)=>{c.strokeText(ch,x,160+i*145);c.fillText(ch,x,160+i*145)});
+}
+
+function home(){
+ app.innerHTML=`<h2>周星馳電影特集</h2><h1>港片<br>適格者測驗</h1><p>二十題，每題五分，滿分一百。</p>
+ <div class="row"><button class="go" id="s">開始作戰</button><label class="btn">載入周星馳照片<input type="file" accept="image/*" multiple hidden id="f"></label></div>
+ <small>可一次選多張照片，每題隨機換一張。照片只在你的裝置上使用。</small>`;
+ $('#s').onclick=start;
+ $('#f').onchange=e=>{mine=[...e.target.files].map(f=>URL.createObjectURL(f));if(mine.length)poster()};
+}
+function start(){set=mix(B).slice(0,20);n=score=0;miss=[];ask()}
+function cells(){return `<div class="cells">${set.map((_,i)=>`<i class="${i<n?'y':i===n?'c':''}"></i>`).join('')}</div>`}
+function ask(){
+ poster();
+ const [q,a,...w]=set[n],o=mix([a,...w]),t0=Date.now();
+ app.innerHTML=`<div class="bar"><span>第 ${n+1} 題／20</span></div>${cells()}<div class="q"><h2>${q}</h2></div>
+ <div class="opts">${o.map((t,i)=>`<button><b>${'ABCD'[i]}</b><span>${t}</span></button>`).join('')}</div>`;
+ app.querySelectorAll('.opts button').forEach((btn,i)=>btn.onclick=()=>{
+  if(Date.now()-t0<300)return;
+  if(o[i]===a)score+=5;else miss.push([n+1,q,o[i],a]);
+  ++n<20?ask():end();scrollTo(0,0);
+ });
+}
+function end(){
+ const rank=score>=90?'影壇食神級':score>=70?'資深星迷':score>=50?'街坊影迷':'請回戲院補課';
+ app.innerHTML=`<h2>作戰結束</h2><div class="score">${score}</div><h2>${rank}（答對 ${score/5}／20 題）</h2>
+ <div class="row"><button class="go" id="s">再玩一回合</button></div>${miss.length?`<small>答錯的題目</small><ul>${miss.map(m=>`<li>第 ${m[0]} 題：${m[1]}<span class="x">你的答案：${m[2]}</span><span>正確答案：${m[3]}</span></li>`).join('')}</ul>`:''}`;
+ $('#s').onclick=start;
+}
+poster();home();
+document.fonts&&document.fonts.load('900 130px "Noto Serif TC"','霓虹殺局午夜雀王九龍雨飛車俏冤家醉拳小廚鬼馬神探').then(()=>{if(!mine.length&&!set)poster()});
+</script>
+</body>
+</html>
